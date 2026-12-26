@@ -309,6 +309,28 @@ section{position:relative}
   .hero-title .line>span,.split .wi{transform:none}
 }
 
+
+/* VERIFICADOR DE NÚMERO (contra golpe no WhatsApp). A consulta vai ao CRM do escritório. */
+.verif-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(40px,7vw,110px);align-items:center}
+.verif-form{padding:clamp(24px,4vw,44px);border-radius:30px;background:linear-gradient(150deg,var(--bg-3),var(--bg));border:1px solid var(--line)}
+.verif-label{display:block;font-family:var(--display);font-stretch:110%;font-weight:700;font-size:15px;margin-bottom:14px;color:var(--champ-l)}
+.verif-row{display:flex;gap:12px;flex-wrap:wrap}
+.verif-row input{flex:1 1 220px;min-width:0;padding:17px 24px;border-radius:999px;border:1px solid rgba(229,210,177,.35);background:var(--deep);color:var(--off);font:inherit;font-size:18px;letter-spacing:.02em}
+.verif-row input::placeholder{color:rgba(247,244,239,.4)}
+.verif-row input:focus-visible{outline:2px solid var(--champ);outline-offset:2px;border-color:var(--champ)}
+.verif-res{margin-top:22px;font-size:17px;line-height:1.5}
+.verif-res:empty{display:none}
+.verif-res strong{display:block;font-family:var(--display);font-stretch:110%;font-size:20px;margin-bottom:6px}
+.verif-ok,.verif-alerta,.verif-aviso{padding:18px 22px;border-radius:20px;border:1px solid}
+.verif-ok{border-color:rgba(126,211,161,.5);background:rgba(126,211,161,.08)}
+.verif-ok strong{color:#9be3b8}
+.verif-alerta{border-color:rgba(255,138,128,.55);background:rgba(255,138,128,.08)}
+.verif-alerta strong{color:#ffb1a8}
+.verif-aviso{border-color:var(--line);background:rgba(229,210,177,.06)}
+.verif-alerta .btn{margin-top:16px}
+.verif-nota{margin-top:18px;font-size:14px;color:var(--muted)}
+@media (max-width:1000px){.verif-grid{grid-template-columns:1fr}}
+@media (max-width:620px){.verif-row .btn{flex:1 1 100%;justify-content:center}}
 </style>
 </head>
 <body>
@@ -333,6 +355,7 @@ section{position:relative}
       <a href="#seu-caso">Seu caso</a>
       <a href="#como-funciona">Como funciona</a>
       <a href="#duvidas">Dúvidas</a>
+      <a href="#verificar-numero">Verificar número</a>
     </nav>
     <a class="btn btn-sm nav-cta" data-wa="Olá, Dra. Franciele! Vim pelo site." href="#" target="_blank" rel="noopener">WhatsApp</a>
     <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span></button>
@@ -545,7 +568,30 @@ section{position:relative}
         <summary>Recebi busca e apreensão. E agora?<span class="plus"></span></summary>
         <div class="faq-body"><p>Chame o quanto antes. Esse tipo de ação tem prazos curtos.</p></div>
       </details>
+      <details class="faq-item reveal">
+        <summary>Um número diferente disse ser do escritório.<span class="plus"></span></summary>
+        <div class="faq-body"><p>Pode ser golpe. Confira o número no <a href="#verificar-numero">verificador</a> logo abaixo antes de responder, pagar ou mandar documentos.</p></div>
+      </details>
     </div>
+  </div>
+</section>
+
+<!-- VERIFICADOR DE NÚMERO: golpistas copiam a foto do WhatsApp do escritório e escrevem de outros números -->
+<section class="verif section section-alt" id="verificar-numero">
+  <div class="container verif-grid">
+    <div>
+      <h2 class="h2 split">É mesmo <span class="champ">o escritório?</span></h2>
+      <p class="lead">Golpistas copiam a nossa foto do WhatsApp e escrevem de outros números. Antes de responder, pagar ou mandar documentos, confira aqui.</p>
+    </div>
+    <form class="verif-form reveal" id="verifForm" novalidate>
+      <label class="verif-label" for="verifTel">Número que falou com você</label>
+      <div class="verif-row">
+        <input id="verifTel" name="telefone" type="tel" inputmode="tel" autocomplete="off" placeholder="(51) 99999-9999" maxlength="30" required>
+        <button class="btn btn-champ" type="submit" id="verifBtn">Verificar</button>
+      </div>
+      <div class="verif-res" id="verifRes" role="status" aria-live="polite"></div>
+      <p class="verif-nota">O número consultado pode ficar registrado por até 90 dias, só para o escritório identificar golpes.</p>
+    </form>
   </div>
 </section>
 
@@ -849,6 +895,58 @@ const CONFIG = {
   });
 }
 
+
+/* VERIFICADOR DE NÚMERO: pergunta ao CRM do escritório (POST, o número não vai na URL). */
+{
+  const form = document.getElementById('verifForm');
+  if (form) {
+    const campo = document.getElementById('verifTel');
+    const botao = document.getElementById('verifBtn');
+    const res = document.getElementById('verifRes');
+    const oficial = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Olá! Recebi mensagem de um número que diz ser do escritório e quero confirmar.')}`;
+    const mostrar = (classe, titulo, texto, comBotao) => {
+      res.replaceChildren();
+      const caixa = document.createElement('div');
+      caixa.className = classe;
+      const t = document.createElement('strong');
+      t.textContent = titulo;
+      const p = document.createElement('span');
+      p.textContent = texto;
+      caixa.append(t, p);
+      if (comBotao) {
+        const a = document.createElement('a');
+        a.className = 'btn btn-champ btn-sm';
+        a.href = oficial; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = `Falar no WhatsApp oficial ${CONFIG.whatsLabel}`;
+        caixa.append(document.createElement('br'), a);
+      }
+      res.append(caixa);
+    };
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const telefone = campo.value.trim();
+      if (!telefone) { mostrar('verif-aviso', 'Digite o número', 'Com o DDD, do jeito que aparece no WhatsApp.'); campo.focus(); return; }
+      botao.disabled = true;
+      botao.textContent = 'Verificando…';
+      try {
+        const r = await fetch('/api/verificar-numero', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ telefone }) });
+        if (r.status === 422) mostrar('verif-aviso', 'Confira o número', 'Digite com o DDD, por exemplo (51) 99999-9999.');
+        else if (r.status === 429) mostrar('verif-aviso', 'Muitas consultas seguidas', 'Espere alguns minutos e tente de novo.');
+        else if (!r.ok) throw new Error(String(r.status));
+        else {
+          const d = await r.json();
+          if (d.oficial) mostrar('verif-ok', `${d.telefone} é do escritório`, d.setor ? `Setor: ${d.setor}.` : 'Pode seguir a conversa.');
+          else mostrar('verif-alerta', `${d.telefone} NÃO é do escritório`, 'Não responda, não pague nada e não mande documentos ou códigos. Fale com a gente pelo número oficial.', true);
+        }
+      } catch {
+        mostrar('verif-aviso', 'Não deu para verificar agora', 'Na dúvida, fale com a gente pelo número oficial antes de qualquer coisa.', true);
+      } finally {
+        botao.disabled = false;
+        botao.textContent = 'Verificar';
+      }
+    });
+  }
+}
 </script>
 </body>
 </html>
